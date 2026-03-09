@@ -1,0 +1,82 @@
+---
+title: "Taller 03 - Limpieza de Topónimos y Parseo de Coordenadas"
+author: "Andrés Jose Urquijo Parra"
+format:
+  html: default
+  pdf: default
+execute:
+  echo: true
+---
+
+# Introducción
+
+Este taller aborda dos tareas comunes en el manejo de datos geográficos: la limpieza de topónimos provenientes de bases de datos históricas y el procesamiento de mensajes de sensores para generar geometrías espaciales compatibles con bases de datos geográficas como PostGIS.
+
+---
+# Ejercicio 1: Limpieza de topónimos (PNN Macarena)
+
+## Código
+
+```{python}
+registro_crudo = "   pnn  seRRania de la mACaRena   "
+
+texto_sin_espacios = registro_crudo.strip()
+
+texto_titulo = texto_sin_espacios.title()
+
+registro_oficial = texto_titulo.replace("Pnn", "PNN")
+
+longitud = len(registro_oficial)
+
+print(f"El área protegida limpia es: {registro_oficial} y su nombre tiene {longitud} caracteres.")
+```
+
+## Ejercicio 2: Parseo de coordenadas y generación WKT (Volcán Galeras)
+
+```{python}
+
+mensaje_sensor = "ALERTA_SISMICA:1.221,-77.359:PROFUNDIDAD_5KM"
+
+partes = mensaje_sensor.split(":")
+
+bloque_coords = partes[1]
+
+coords = bloque_coords.split(",")
+
+latitud = float(coords[0])
+longitud = float(coords[1])
+
+punto_wkt = f"POINT({longitud:.4f} {latitud:.4f})"
+
+# Área afectada
+area = 1250000
+area_formateada = f"{area:,}".replace(",", ".")
+
+print("WKT generado:", punto_wkt)
+print("Área afectada:", area_formateada, "m²")
+```
+
+## Análisis y discusión
+### Ejercicio 1
+
+Depender únicamente de funciones de reemplazo como .replace() para eliminar espacios accidentales es una mala práctica en bases de datos geográficas grandes. Esto ocurre porque .replace() busca patrones específicos dentro del texto y no está diseñada para tratar exclusivamente los espacios en los extremos de una cadena.
+
+Si se intentara eliminar espacios usando .replace(" ", ""), se eliminarían todos los espacios del texto, incluso aquellos que son necesarios entre palabras, alterando completamente el nombre del topónimo. Además, los errores en bases de datos grandes pueden incluir múltiples tipos de espacios invisibles o combinaciones variables de espacios.
+
+Funciones especializadas como strip() en Python o trimws() en R están diseñadas específicamente para eliminar únicamente los espacios en blanco al inicio y al final de las cadenas sin modificar el contenido interno. Esto garantiza una limpieza más segura y consistente de los nombres geográficos.
+
+### Ejercicio 2
+
+Si se omitiera el paso de convertir las coordenadas extraídas a formato numérico decimal (Float) y se construyera el WKT concatenando directamente texto, el resultado podría parecer correcto visualmente, pero se perdería la validación numérica de los datos.
+
+La conversión a tipo numérico permite verificar que los valores realmente representen coordenadas válidas y evita errores de formato. En sistemas como PostGIS o QGIS, los cálculos espaciales (por ejemplo, distancia, buffers o intersecciones) requieren geometrías construidas a partir de valores numéricos válidos.
+
+Si los datos permanecen como texto, podrían introducirse errores silenciosos o inconsistencias en el análisis espacial, afectando la precisión de operaciones geográficas posteriores.
+
+## Pregunta general (Split)
+
+En Python, la función split() devuelve directamente una lista con los elementos separados por el delimitador especificado. Esto permite acceder fácilmente a cada elemento mediante índices, por ejemplo lista[1].
+
+En cambio, en R la función strsplit() devuelve una lista donde cada elemento contiene un vector con los resultados. Por esta razón es necesario utilizar [[1]] o la función unlist() para extraer los valores antes de acceder a ellos.
+
+Esto implica que en Python el proceso de extracción de elementos es más directo, mientras que en R se requiere un paso adicional para acceder a los valores separados.
